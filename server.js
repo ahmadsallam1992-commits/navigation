@@ -6,19 +6,22 @@ import path from "path";
 
 const app = express();
 const server = createServer(app);
+
+// ✅ Configure Socket.IO with CORS
 const io = new Server(server, {
   cors: {
-    origin: "*",
+    origin: "*", // you can restrict this later to your frontend URL
   },
 });
 
-const PORT = 4000;
+// ✅ Use Render's provided port (fallback to 4000 locally)
+const PORT = process.env.PORT || 4000;
 const __dirname = path.resolve();
 
-// Serve static files (optional if عندك ملفات تحطها)
+// Serve static files (for HTML/CSS/JS if you have any inside public/)
 app.use(express.static(path.join(__dirname, "public")));
 
-// ✅ Static list of Dallah pages
+// ✅ Static list of Dallah pages (update as needed)
 app.get("/pages", (req, res) => {
   const pages = [
     "index.html",
@@ -32,7 +35,6 @@ app.get("/pages", (req, res) => {
     "mobileNumberCode.html",
     "mobileNum.html",
     "callrequest.html",
-
   ];
   res.json(pages);
 });
@@ -43,7 +45,7 @@ let users = {}; // socketId -> { username, socketId, currentPage, role }
 io.on("connection", (socket) => {
   console.log("🔌 New client connected:", socket.id);
 
-  // Detect role + username from query
+  // Detect role + username from query params
   const role = socket.handshake.query.role || "user";
   const username =
     socket.handshake.query.name || (role === "admin" ? "Admin" : "Guest");
@@ -55,7 +57,7 @@ io.on("connection", (socket) => {
     currentPage: "index.html",
   };
 
-  // Function to update dashboards
+  // Function to update all dashboards
   const broadcastUserList = () => {
     const admins = Object.values(users).filter((u) => u.role === "admin");
     admins.forEach((admin) => {
