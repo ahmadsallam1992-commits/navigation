@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Control Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>User Control Dashboard</h1>
+
+    <!-- Users Table -->
+    <table id="usersTable">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>User ID</th>
+          <th>Current Page</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Users will be added dynamically -->
+      </tbody>
+    </table>
+
+    <!-- Online Counter -->
+    <div class="counter">
+      Online Users: <span id="onlineCount">0</span>
+    </div>
+  </div>
+
+  <script>
+    const socket = io("http://localhost:4000", {
+  query: { role: "admin", name: "Dashboard" }
+});
+
+    let users = {};
+    let availablePages = [];
+    let pagesLoaded = false;
+
+    // ✅ Fetch list of pages from server
+    fetch("http://localhost:4000/pages")
+      .then(res => res.json())
+      .then(pages => {
+        availablePages = pages;
+        pagesLoaded = true;
+        renderUsers(); // now dropdowns will have pages
+      })
+      .catch(err => console.error("Failed to load pages:", err));
+
+    // Update online counter
+    socket.on("onlineCount", (count) => {
+      document.getElementById("onlineCount").innerText = count;
+    });
+
+    // Update user list when backend sends
+    socket.on("userList", (list) => {
+      users = list;
+      if (pagesLoaded) {
+        renderUsers();
+      }
+    });
+
+    // Render users table
+    function renderUsers() {
+      const tbody = document.querySelector("#usersTable tbody");
+      tbody.innerHTML = "";
+
+      Object.values(users).forEach(user => {
+        const row = document.createElement("tr");
+
+        // Username
+        const nameCell = document.createElement("td");
+        nameCell.innerText = user.username || "Guest";
+        row.appendChild(nameCell);
+
+        // ID
+        const idCell = document.createElement("td");
+        idCell.innerText = user.socketId;
+        row.appendChild(idCell);
+
+        // Current page
+        const pageCell = document.createElement("td");
+        pageCell.innerText = user.currentPage || "index.html";
+        row.appendChild(pageCell);
+
+        // Dropdown + button
+        const actionCell = document.createElement("td");
+        const select = document.createElement("select");
+
+        // ✅ populate dropdown with pages
+        availablePages.forEach(page => {
+          const option = document.createElement("option");
+          option.value = page;
+          option.innerText = page;
+          select.appendChild(option);
+        });
+
+        const btn = document.createElement("button");
+        btn.innerText = "Move";
+        btn.onclick = () => {
+          const page = select.value;
+          // ✅ FIX: must match server.js event name
+          socket.emit("moveUser", { socketId: user.socketId, page });
+        };
+
+        actionCell.appendChild(select);
+        actionCell.appendChild(btn);
+        row.appendChild(actionCell);
+
+        tbody.appendChild(row);
+      });
+    }
+  </script>
+</body>
+</html>
