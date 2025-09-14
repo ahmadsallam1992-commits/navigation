@@ -61,7 +61,7 @@ io.on("connection", (socket) => {
   const broadcastUserList = () => {
     const admins = Object.values(users).filter((u) => u.role === "admin");
     admins.forEach((admin) => {
-      io.to(admin.socketId).emit("userList", users);
+      io.to(admin.socketId).emit("userList", users); // send object
       io.to(admin.socketId).emit("onlineCount", Object.keys(users).length);
     });
   };
